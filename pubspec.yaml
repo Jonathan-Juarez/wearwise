@@ -43,12 +43,12 @@ flutter:
 
 flutter_native_splash:
   color: "#EEF1F6"
-  image: assets/icon/logo_claro.png
+  image: assets/wearwise_light.png
   color_dark: "#06101F"
-  image_dark: assets/icon/logo_oscuro.png
+  image_dark: assets/wearwise_dark.png
   android_12:
     color: "#EEF1F6"
-    image: assets/icon/logo_claro.png
+    image: assets/wearwise_light.png
     color_dark: "#06101F"
-    image_dark: assets/icon/logo_oscuro.png
+    image_dark: assets/wearwise_dark.png
   web: false
