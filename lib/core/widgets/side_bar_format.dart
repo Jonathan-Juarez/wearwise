@@ -1,9 +1,9 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_color.dart';
 import '../theme/app_icon.dart';
 import '../theme/app_spacing.dart';
 import 'bottom_bar_format.dart';
+import 'glass_surface.dart';
 
 // SideBar rail colapsable (240/76) sin divisores internos.
 class SideBarFormat extends StatelessWidget {
@@ -92,17 +92,14 @@ class SideBarFormat extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 0, 12),
         child: RepaintBoundary(
-          child: ClipRRect(
+          child: GlassSurface(
             borderRadius: radius,
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: AppColor.glassBlur, sigmaY: AppColor.glassBlur),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 220),
-                curve: Curves.easeOutCubic,
-                width: width,
-                decoration: AppColor.glassDecoration(context, borderRadius: radius),
-                padding: const EdgeInsets.all(12),
-                child: Column(
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOutCubic,
+              width: width,
+              padding: const EdgeInsets.all(12),
+              child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Padding(
@@ -141,7 +138,6 @@ class SideBarFormat extends StatelessWidget {
                     ),
                   ],
                 ),
-              ),
             ),
           ),
         ),

@@ -61,11 +61,13 @@ class _ThemeRevealHostState extends State<ThemeRevealHost> with SingleTickerProv
       final dpr = MediaQuery.devicePixelRatioOf(context);
       final image = await boundary.toImage(pixelRatio: dpr);
       _snapshot?.dispose();
+      _controller.value = 0;
       setState(() {
         _snapshot = image;
         _origin = origin;
       });
       applyTheme();
+      await WidgetsBinding.instance.endOfFrame;
       await _controller.forward(from: 0);
     } catch (_) {
       applyTheme();

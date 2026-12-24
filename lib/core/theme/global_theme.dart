@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'app_color.dart';
 
 class GlobalTheme {
-  static ThemeData light() => _build(Brightness.light);
-  static ThemeData dark() => _build(Brightness.dark);
+  static ThemeData light({bool glassEnabled = false}) => _build(Brightness.light, glassEnabled: glassEnabled);
+  static ThemeData dark({bool glassEnabled = false}) => _build(Brightness.dark, glassEnabled: glassEnabled);
 
-  static ThemeData _build(Brightness brightness) {
+  static ThemeData _build(Brightness brightness, {bool glassEnabled = false}) {
     final isDark = brightness == Brightness.dark;
     final primary = isDark ? AppColor.primaryDark : AppColor.primaryLight;
     final surface = isDark ? const Color(0xFF0A1424) : const Color(0xFFF3F6FA);
@@ -54,7 +54,9 @@ class GlobalTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: onSurface.withValues(alpha: 0.06),
+        fillColor: (!isDark && glassEnabled)
+            ? const Color(0x80FFFFFF)
+            : onSurface.withValues(alpha: 0.06),
         contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         border: inputBorder,
         enabledBorder: inputBorder,

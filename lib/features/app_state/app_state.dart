@@ -65,6 +65,11 @@ class AppDataState {
     _ => ThemeMode.system,
   };
 
+  bool get glassEnabled => settings['glass_effect'] == 'true';
+
+  DateTime? get firstUsedAt => DateTime.tryParse(settings['first_used_at'] ?? '');
+  DateTime? get lastBackupAt => DateTime.tryParse(settings['last_backup_at'] ?? '');
+
   AppDataState copyWith({
     bool? loading, String? error, bool clearError = false,
     List<PeriodConfig>? periods, List<Garment>? garments,

@@ -1,9 +1,7 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../../core/notifications/notification_service.dart';
+import '../../../core/result/result.dart';
 import '../../../core/theme/app_color.dart';
 import '../../../core/theme/app_icon.dart';
 import '../../../core/widgets/bottom_sheet_format.dart';
@@ -15,7 +13,6 @@ import '../../../core/widgets/theme_reveal.dart';
 import '../../app_state/app_state.dart';
 import '../../app_state/app_state_riverpod.dart';
 import '../../plan/domain/plan_logic.dart';
-import '../../plan/domain/summary_html.dart';
 import '../../wardrobe/domain/garment.dart';
 
 const _shortWeekdays = ['', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
@@ -45,6 +42,7 @@ class _PeriodScreenState extends ConsumerState<PeriodScreen> {
   bool _dirtyNotif = false;
 
   bool _exporting = false;
+  bool _importing = false;
   bool? _exactAllowed;
   int? _pendingCount;
 
@@ -189,24 +187,48 @@ class _PeriodScreenState extends ConsumerState<PeriodScreen> {
     await ref.read(appStateProvider.notifier).updateLaundryDays(next.toList());
   }
 
-  Future<void> _exportSummary() async {
+  Future<void> _exportBackup() async {
     setState(() => _exporting = true);
     try {
-      final now = DateTime.now();
-      final html = buildSummaryHtml(
-        garments: widget.data.garments,
-        slots: widget.data.slots,
-        startKey: widget.data.startDate,
-        endKey: widget.data.endDate,
-        generatedKey: toDateKey(now),
-        weekCount: widget.data.weekCount,
-      );
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/resumen-plan-ropa-ulv.html');
-      await file.writeAsString(html);
-      await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], text: 'Resumen semanal Wearwise'));
+      final res = await ref.read(appStateProvider.notifier).exportBackup();
+      if (!mounted) return;
+      switch (res) {
+        case Ok(value: final path) when path != null:
+          SnackBarFormat().show(context, 'Respaldo local exportado.');
+        case Err(message: final msg):
+          SnackBarFormat().show(context, msg, isError: true);
+        default:
+          break;
+      }
     } finally {
       if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _importBackup() async {
+    final ok = await showDialogFormat(
+      context: context,
+      title: 'Importar respaldo local',
+      message: 'Se reemplazarán tus prendas, planes, ajustes y fotos actuales con el archivo ZIP seleccionado.',
+      confirmLabel: 'Importar respaldo',
+      cancelLabel: 'Cancelar',
+      isDanger: true,
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _importing = true);
+    try {
+      final res = await ref.read(appStateProvider.notifier).importBackup();
+      if (!mounted) return;
+      switch (res) {
+        case Ok(value: true):
+          SnackBarFormat().show(context, 'Respaldo restaurado correctamente.');
+        case Err(message: final msg):
+          SnackBarFormat().show(context, msg, isError: true);
+        default:
+          break;
+      }
+    } finally {
+      if (mounted) setState(() => _importing = false);
     }
   }
 
@@ -215,8 +237,14 @@ class _PeriodScreenState extends ConsumerState<PeriodScreen> {
   void _changeTheme(ThemeMode mode, Offset origin) {
     if (mode == widget.data.themeMode) return;
     final notifier = ref.read(appStateProvider.notifier);
+    final currentBrightness = Theme.of(context).brightness;
+    final targetBrightness = switch (mode) {
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+      ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+    };
     final scope = ThemeRevealScope.maybeOf(context);
-    if (scope != null) {
+    if (scope != null && currentBrightness != targetBrightness) {
       scope.reveal(origin, () => notifier.updateThemeMode(mode));
     } else {
       notifier.updateThemeMode(mode);
@@ -561,7 +589,7 @@ class _PeriodScreenState extends ConsumerState<PeriodScreen> {
               const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1)),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Atuendo diario (mañana)'),
+                title: const Text('Aviso atuendo diario'),
                 subtitle: Text(_fmtTime(widget.data.notificationHour, widget.data.notificationMinute)),
                 trailing: ButtonFormat(label: 'Cambiar hora', kind: ButtonKind.secondary, onPressed: () => _pickAlarmTime(isLaundry: false)),
               ),
@@ -608,7 +636,7 @@ class _PeriodScreenState extends ConsumerState<PeriodScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Resumen descargable offline.
+        // Respaldo local exportable e importable en ZIP.
         ContainerFormat(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -617,22 +645,39 @@ class _PeriodScreenState extends ConsumerState<PeriodScreen> {
                 children: [
                   const AppIcon(AppIcon.download, size: 20),
                   const SizedBox(width: 8),
-                  Text('Resumen sin internet', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Respaldo local', style: Theme.of(context).textTheme.titleMedium),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                'Genera un archivo HTML con todas las semanas y reglas para guardarlo o compartirlo.',
+                widget.data.lastBackupAt == null
+                    ? 'Exporta o restaura tus prendas, planes y fotos en un archivo ZIP. Te recordaremos cada 14 días.'
+                    : 'Último respaldo: ${toDateKey(widget.data.lastBackupAt!)}. Recordatorio cada 14 días.',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
-              ButtonFormat(
-                label: 'Descargar resumen',
-                kind: ButtonKind.secondary,
-                loading: _exporting,
-                icon: const AppIcon(AppIcon.download, size: 18),
-                expand: true,
-                onPressed: _exportSummary,
+              Row(
+                children: [
+                  Expanded(
+                    child: ButtonFormat(
+                      label: 'Exportar respaldo',
+                      kind: ButtonKind.secondary,
+                      loading: _exporting,
+                      expand: true,
+                      onPressed: _importing ? null : _exportBackup,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ButtonFormat(
+                      label: 'Importar respaldo',
+                      kind: ButtonKind.secondary,
+                      loading: _importing,
+                      expand: true,
+                      onPressed: _exporting ? null : _importBackup,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -648,7 +693,7 @@ class _PeriodScreenState extends ConsumerState<PeriodScreen> {
                 children: [
                   const AppIcon(AppIcon.theme, size: 20),
                   const SizedBox(width: 8),
-                  Text('Tema', style: Theme.of(context).textTheme.titleMedium),
+                  Text('Apariencia', style: Theme.of(context).textTheme.titleMedium),
                 ],
               ),
               const SizedBox(height: 12),
@@ -686,6 +731,14 @@ class _PeriodScreenState extends ConsumerState<PeriodScreen> {
                       ),
                   ],
                 ),
+              ),
+              const Padding(padding: EdgeInsets.symmetric(vertical: 8), child: Divider(height: 1)),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Efecto vidrio'),
+                subtitle: const Text('Desactivado por defecto para mayor fluidez.'),
+                value: widget.data.glassEnabled,
+                onChanged: (v) => notifier.updateGlassEnabled(v),
               ),
             ],
           ),

@@ -491,4 +491,31 @@ class AppDatabase extends _$AppDatabase {
   Future<void> deleteWeekSlots(int periodId, int week) async {
     await (delete(planSlotsTable)..where((t) => t.periodId.equals(periodId) & t.week.equals(week))).go();
   }
+
+  Future<void> checkpointWal() async {
+    await customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+  }
+
+  Future<Set<String>> readTableNames() async {
+    final rows = await customSelect("SELECT name FROM sqlite_master WHERE type='table'").get();
+    return rows.map((r) => r.read<String>('name')).toSet();
+  }
+
+  // Re-enlaza rutas locales de fotos tras restaurar en otro dispositivo o reinstalar.
+  Future<void> relinkPhotoPaths(String photosDir, String Function(String) basenameFn, bool Function(String) existsFn) async {
+    final rows = await select(garmentsTable).get();
+    await transaction(() async {
+      for (final row in rows) {
+        final oldPath = row.photoPath;
+        if (oldPath == null || oldPath.isEmpty) continue;
+        final name = basenameFn(oldPath);
+        if (name.isEmpty || name == '.' || name == '..') continue;
+        final nextPath = '$photosDir${photosDir.endsWith('/') || photosDir.endsWith('\\') ? '' : '/'}$name';
+        if (nextPath != oldPath && existsFn(nextPath)) {
+          await (update(garmentsTable)..where((t) => t.id.equals(row.id)))
+              .write(GarmentsTableCompanion(photoPath: Value(nextPath)));
+        }
+      }
+    });
+  }
 }

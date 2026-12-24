@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_color.dart';
+import '../../../../core/theme/app_icon.dart';
 import '../../../../core/widgets/button_format.dart';
 import '../../../../core/widgets/container_format.dart';
 import '../../../app_state/app_state_riverpod.dart';
@@ -190,7 +191,7 @@ class _HangingGarment extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.all(2),
                           decoration: BoxDecoration(color: AppColor.ok(context), shape: BoxShape.circle),
-                          child: const Icon(Icons.check, size: 12, color: Colors.white),
+                          child: const AppIcon(AppIcon.check, size: 12, color: AppColor.white),
                         ),
                       ),
                   ],

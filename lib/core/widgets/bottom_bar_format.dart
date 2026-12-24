@@ -1,7 +1,7 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_color.dart';
 import '../theme/app_icon.dart';
+import 'glass_surface.dart';
 
 class NavDestinationItem {
   final String label;
@@ -30,15 +30,11 @@ class BottomBarFormat extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: RepaintBoundary(
-          child: ClipRRect(
+          child: GlassSurface(
+            height: 62,
+            padding: const EdgeInsets.all(6),
             borderRadius: BorderRadius.circular(999),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: AppColor.glassBlur, sigmaY: AppColor.glassBlur),
-              child: Container(
-                height: 62,
-                padding: const EdgeInsets.all(6),
-                decoration: AppColor.glassDecoration(context, borderRadius: BorderRadius.circular(999)),
-                child: LayoutBuilder(
+            child: LayoutBuilder(
                   builder: (context, constraints) {
                     final itemWidth = constraints.maxWidth / items.length;
                     final showPill = selectedIndex >= 0 && selectedIndex < items.length;
@@ -81,7 +77,7 @@ class BottomBarFormat extends StatelessWidget {
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                           style: TextStyle(
-                                            fontSize: 11,
+                                            fontSize: 10.5,
                                             fontWeight: i == selectedIndex ? FontWeight.w700 : FontWeight.w600,
                                             color: i == selectedIndex ? activeFg : scheme.onSurfaceVariant,
                                           ),
@@ -100,8 +96,6 @@ class BottomBarFormat extends StatelessWidget {
               ),
             ),
           ),
-        ),
-      ),
-    );
+        );
   }
 }

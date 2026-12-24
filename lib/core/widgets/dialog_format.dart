@@ -1,8 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import '../theme/app_color.dart';
 import '../theme/app_spacing.dart';
 import 'button_format.dart';
+import 'glass_surface.dart';
 
 // Dialogo modal glass reservado para confirmar acciones.
 Future<bool?> showDialogFormat({
@@ -20,46 +20,40 @@ Future<bool?> showDialogFormat({
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.all(20),
-      child: ClipRRect(
+      child: GlassSurface(
         borderRadius: BorderRadius.circular(AppSpacing.radiusLg),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: AppColor.glassBlur, sigmaY: AppColor.glassBlur),
-          child: Container(
-            constraints: const BoxConstraints(maxWidth: 400),
-            decoration: AppColor.glassDecoration(ctx),
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
+        constraints: const BoxConstraints(maxWidth: 400),
+        padding: const EdgeInsets.all(AppSpacing.lg),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontSize: 18)),
+            const SizedBox(height: AppSpacing.sm),
+            Text(message, style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+            const SizedBox(height: AppSpacing.lg),
+            Row(
               children: [
-                Text(title, style: Theme.of(ctx).textTheme.titleMedium?.copyWith(fontSize: 18)),
-                const SizedBox(height: AppSpacing.sm),
-                Text(message, style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ButtonFormat(
-                        label: cancelLabel,
-                        kind: ButtonKind.secondary,
-                        expand: true,
-                        onPressed: () => Navigator.of(ctx).pop(false),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: ButtonFormat(
-                        label: confirmLabel,
-                        kind: isDanger ? ButtonKind.danger : ButtonKind.primary,
-                        expand: true,
-                        onPressed: () => Navigator.of(ctx).pop(true),
-                      ),
-                    ),
-                  ],
+                Expanded(
+                  child: ButtonFormat(
+                    label: cancelLabel,
+                    kind: ButtonKind.secondary,
+                    expand: true,
+                    onPressed: () => Navigator.of(ctx).pop(false),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: ButtonFormat(
+                    label: confirmLabel,
+                    kind: isDanger ? ButtonKind.danger : ButtonKind.primary,
+                    expand: true,
+                    onPressed: () => Navigator.of(ctx).pop(true),
+                  ),
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     ),

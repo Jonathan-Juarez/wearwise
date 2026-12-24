@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:path/path.dart' as p;
+import '../../core/backup/backup_service.dart';
 import '../../core/database/app_database.dart';
 import '../../core/notifications/notification_service.dart';
+import '../../core/result/result.dart';
 import '../../core/weather/weather_service.dart';
 import '../plan/domain/plan_logic.dart';
 import '../plan/domain/plan_models.dart';
@@ -46,7 +49,13 @@ class AppStateNotifier extends Notifier<AppDataState> {
       final slots = await _db.getAllPlanSlots(periodId: activeId);
       final wearMarks = await _db.getAllWearMarks();
       final laundryEvents = await _db.getAllLaundryEvents(periodId: activeId);
-      final settings = await _db.getAllSettings();
+      var settings = await _db.getAllSettings();
+      // Registrar first_used_at solo cuando ya existen datos reales.
+      if (garments.isNotEmpty && (settings['first_used_at'] ?? '').isEmpty) {
+        final nowIso = DateTime.now().toIso8601String();
+        await _db.setSetting('first_used_at', nowIso);
+        settings = {...settings, 'first_used_at': nowIso};
+      }
       final cachedWeather = _decodeWeather(settings['weather_cache']);
 
       state = AppDataState(
@@ -143,9 +152,49 @@ class AppStateNotifier extends Notifier<AppDataState> {
         laundryMinute: state.laundryMinute,
         weatherByDate: weatherOverride ?? state.weatherByDate,
       );
+      await NotificationService.instance.scheduleBackupReminder(
+        firstUsedAt: state.firstUsedAt,
+        lastBackupAt: state.lastBackupAt,
+      );
     } catch (_) {
       // Fallos de alarma exacta no deben bloquear el flujo principal.
     }
+  }
+
+  Future<Result<String?>> exportBackup() async {
+    final res = await BackupService.instance.exportBackup(_db);
+    if (res is Ok<String?> && res.value != null) {
+      final nowIso = DateTime.now().toIso8601String();
+      await _db.setSetting('last_backup_at', nowIso);
+      final nextSettings = {...state.settings, 'last_backup_at': nowIso};
+      state = state.copyWith(settings: nextSettings);
+      await NotificationService.instance.scheduleBackupReminder(
+        firstUsedAt: state.firstUsedAt,
+        lastBackupAt: state.lastBackupAt,
+      );
+    }
+    return res;
+  }
+
+  Future<Result<bool?>> importBackup() async {
+    final res = await BackupService.instance.importBackup(
+      closeActiveDb: () async {
+        await _db.close();
+      },
+      onDatabaseReplaced: (photosDir) async {
+        ref.invalidate(appDatabaseProvider);
+        final reopened = ref.read(appDatabaseProvider);
+        await reopened.relinkPhotoPaths(
+          photosDir,
+          p.basename,
+          (path) => File(path).existsSync(),
+        );
+      },
+    );
+    if (res is Ok<bool?> && res.value == true) {
+      await load();
+    }
+    return res;
   }
 
   void clearError() => state = state.copyWith(clearError: true);
@@ -429,11 +478,21 @@ class AppStateNotifier extends Notifier<AppDataState> {
       ThemeMode.dark => 'dark',
       ThemeMode.system => 'system',
     };
+    state = state.copyWith(settings: {...state.settings, 'theme_mode': raw});
     try {
       await _db.setSetting('theme_mode', raw);
-      await load(reschedule: false);
     } catch (_) {
       state = state.copyWith(error: 'No se pudo cambiar el tema.');
+    }
+  }
+
+  Future<void> updateGlassEnabled(bool enabled) async {
+    final raw = enabled ? 'true' : 'false';
+    state = state.copyWith(settings: {...state.settings, 'glass_effect': raw});
+    try {
+      await _db.setSetting('glass_effect', raw);
+    } catch (_) {
+      state = state.copyWith(error: 'No se pudo cambiar el efecto vidrio.');
     }
   }
 

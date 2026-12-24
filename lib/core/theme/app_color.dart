@@ -21,8 +21,11 @@ class AppColor {
   static Color ok(BuildContext context) => isDark(context) ? okDark : okLight;
   static Color error(BuildContext context) => Theme.of(context).colorScheme.error;
 
-  static Color glassBg(BuildContext context) =>
-      isDark(context) ? const Color(0x85111A27) : const Color(0x85FFFFFF);
+  static Color glassBg(BuildContext context, {bool glassEnabled = false}) {
+    final dark = isDark(context);
+    if (!glassEnabled) return dark ? const Color(0xFF0E1A2C) : const Color(0xFFFFFFFF);
+    return dark ? const Color(0x85111A27) : const Color(0xCCFFFFFF);
+  }
 
   static Color glassStroke(BuildContext context) =>
       isDark(context) ? const Color(0x24FFFFFF) : const Color(0x38475569);
@@ -48,8 +51,16 @@ class AppColor {
   static BoxDecoration glassDecoration(
     BuildContext context, {
     BorderRadius? borderRadius,
+    bool glassEnabled = false,
   }) {
     final dark = isDark(context);
+    if (!glassEnabled) {
+      return BoxDecoration(
+        color: glassBg(context),
+        borderRadius: borderRadius ?? BorderRadius.circular(24),
+        border: Border.all(color: glassStroke(context)),
+      );
+    }
     return BoxDecoration(
       borderRadius: borderRadius ?? BorderRadius.circular(24),
       gradient: LinearGradient(
@@ -57,7 +68,7 @@ class AppColor {
         end: Alignment.bottomRight,
         colors: dark
             ? const [Color(0x94142032), Color(0x780D1522)]
-            : const [Color(0x9EFFFFFF), Color(0x7AF4F7FB)],
+            : const [Color(0xCCFFFFFF), Color(0xA8F4F7FB)],
       ),
       border: Border.all(color: glassStroke(context)),
       boxShadow: [
@@ -69,6 +80,9 @@ class AppColor {
       ],
     );
   }
+
+  static Color backgroundSolid(BuildContext context) =>
+      isDark(context) ? const Color(0xFF06101F) : const Color(0xFFEEF1F6);
 
   static BoxDecoration backgroundGradient(BuildContext context) {
     final dark = isDark(context);

@@ -7,6 +7,7 @@ import 'core/theme/global_theme.dart';
 import 'core/widgets/bottom_bar_format.dart';
 import 'core/widgets/button_format.dart';
 import 'core/widgets/container_format.dart';
+import 'core/widgets/glass_surface.dart';
 import 'core/widgets/scaffold_format.dart';
 import 'core/widgets/side_bar_format.dart';
 import 'core/widgets/snack_bar_format.dart';
@@ -20,9 +21,8 @@ import 'features/wardrobe/presentation/wardrobe_screen.dart';
 
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await NotificationService.instance.init();
   runApp(const ProviderScope(child: WearwiseApp()));
 }
 
@@ -32,22 +32,26 @@ class WearwiseApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(appStateProvider.select((s) => s.themeMode));
+    final glassEnabled = ref.watch(appStateProvider.select((s) => s.glassEnabled));
     return ThemeRevealHost(
-      child: MaterialApp(
-        navigatorKey: rootNavigatorKey,
-        title: 'Wearwise',
-        debugShowCheckedModeBanner: false,
-        theme: GlobalTheme.light(),
-        darkTheme: GlobalTheme.dark(),
-        themeMode: themeMode,
-        scrollBehavior: const SmoothScrollBehavior(),
-        localizationsDelegates: const [
-          GlobalMaterialLocalizations.delegate,
-          GlobalWidgetsLocalizations.delegate,
-          GlobalCupertinoLocalizations.delegate,
-        ],
-        supportedLocales: const [Locale('es', 'MX'), Locale('es')],
-        home: const _MainShell(),
+      child: GlassScope(
+        enabled: glassEnabled,
+        child: MaterialApp(
+          navigatorKey: rootNavigatorKey,
+          title: 'Wearwise',
+          debugShowCheckedModeBanner: false,
+          theme: GlobalTheme.light(glassEnabled: glassEnabled),
+          darkTheme: GlobalTheme.dark(glassEnabled: glassEnabled),
+          themeMode: themeMode,
+          scrollBehavior: const SmoothScrollBehavior(),
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('es', 'MX'), Locale('es')],
+          home: const _MainShell(),
+        ),
       ),
     );
   }
@@ -62,21 +66,32 @@ class _MainShell extends ConsumerStatefulWidget {
 
 class _MainShellState extends ConsumerState<_MainShell> with WidgetsBindingObserver {
   int _index = 0; // 0: Dia, 1: Semana, 2: Prendas, 3: Configuracion
+  late final PageController _pageController = PageController();
   bool _sidebarCollapsed = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      NotificationService.instance.requestPermission();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await NotificationService.instance.init();
+      await NotificationService.instance.requestPermission();
     });
   }
 
   @override
   void dispose() {
+    _pageController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _selectTab(int i) {
+    if (i == _index) return;
+    setState(() => _index = i);
+    if (_pageController.hasClients) {
+      _pageController.jumpToPage(i);
+    }
   }
 
   @override
@@ -133,12 +148,18 @@ class _MainShellState extends ConsumerState<_MainShell> with WidgetsBindingObser
         ),
       );
     } else {
-      content = switch (_index) {
-        1 => WeekScreen(data: state),
-        2 => WardrobeScreen(data: state),
-        3 => PeriodScreen(data: state),
-        _ => DayScreen(data: state),
-      };
+      content = PageView(
+        controller: _pageController,
+        onPageChanged: (i) {
+          if (_index != i) setState(() => _index = i);
+        },
+        children: [
+          _KeepAlivePage(child: DayScreen(data: state)),
+          _KeepAlivePage(child: WeekScreen(data: state)),
+          _KeepAlivePage(child: WardrobeScreen(data: state)),
+          _KeepAlivePage(child: PeriodScreen(data: state)),
+        ],
+      );
     }
 
     final body = isWide
@@ -149,7 +170,7 @@ class _MainShellState extends ConsumerState<_MainShell> with WidgetsBindingObser
                 selectedIndex: _index,
                 collapsed: _sidebarCollapsed,
                 onToggleCollapse: () => setState(() => _sidebarCollapsed = !_sidebarCollapsed),
-                onSelect: (i) => setState(() => _index = i),
+                onSelect: _selectTab,
               ),
               Expanded(child: SafeArea(child: content)),
             ],
@@ -166,7 +187,7 @@ class _MainShellState extends ConsumerState<_MainShell> with WidgetsBindingObser
             : BottomBarFormat(
                 items: mobileItems,
                 selectedIndex: _index,
-                onSelected: (i) => setState(() => _index = i),
+                onSelected: _selectTab,
               ),
       ),
     );
@@ -199,5 +220,24 @@ class _MainShellState extends ConsumerState<_MainShell> with WidgetsBindingObser
         ),
       ],
     );
+  }
+}
+
+class _KeepAlivePage extends StatefulWidget {
+  final Widget child;
+  const _KeepAlivePage({required this.child});
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
