@@ -1,75 +1,59 @@
-# Wearwise
+<p align="center">
+  <img src="assets/wearwise_icon.png" width="96" alt="Wearwise" />
+</p>
 
-App personal para organizar qué ropa usar cada día, llevar el conteo real de usos por prenda y controlar las entregas de lavandería. Funciona **sin cuentas, sin servidor y sin necesidad de internet**.
+<h1 align="center">Wearwise</h1>
 
----
+<p align="center">
+  Aplicación móvil local para organizar tu ropa diaria, llevar el conteo real de usos por prenda y controlar tus entregas de lavandería sin depender de internet ni servidores externos.
+</p>
 
-## Objetivo
+## Descarga (Android)
 
-Ayudarte a decidir rápido qué ponerte, evitar quedarte sin prendas limpias en mitad de la semana y mantener visibilidad de tus usos y gastos de lavandería desde un solo lugar, con tus datos guardados únicamente en tu dispositivo.
+Descarga el archivo adecuado desde la [última versión publicada en GitHub Releases](https://github.com/Jonathan-Juarez/wearwise/releases/latest):
 
----
+| Archivo | Dispositivo recomendado |
+| :--- | :--- |
+| `app-arm64-v8a-release.apk` | **Android moderno (64 bits)** — recomendado para la mayoría |
+| `app-armeabi-v7a-release.apk` | **Android antiguo (32 bits)** |
+| `app-x86_64-release.apk` | **Emuladores o tablets x86** |
 
-## Qué puedes hacer hoy
+> Si instalas por primera vez fuera de Play Store, Android te pedirá habilitar *Instalar apps desconocidas* para tu navegador o gestor de archivos.
 
-- **Armario del día (`Día`):**
-  - Muestra las prendas del día colgadas en una barra de ropero animada, con transición lateral al deslizar entre días.
-  - Permite marcar y desmarcar prendas como usadas (solo el día de hoy dentro del periodo activo).
-  - Propone **sugerencias alternativas** con prendas limpias disponibles, evitando choques con tu plan próximo y reemplazando el atuendo del día sin duplicar usos.
-  - Muestra el **clima real por GPS** (temperatura actual y pronóstico de los próximos 7 días) con recomendación de capa cuando hace frío o fresco.
-  - Incluye la **canasta de lavandería** basada en tus usos reales, con registro opcional de peso (kg) y cálculo automático del gasto.
+## Capturas de pantalla
 
-- **Plan semanal (`Semana`):**
-  - Organiza tus atuendos en ciclos dinámicos (`Semana 1`, `Semana 2`, …), permitiendo agregar o quitar semanas según lo necesites.
-  - Permite agregar, editar y eliminar momentos del día (`Mañana`, `Todo el día`, `Tarde`, `Noche`, `Dormir`) eligiendo prendas agrupadas por tipo.
+| Día | Semana | Prendas | Ajustes |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/dia.jpg" width="200" alt="Día" /> | <img src="docs/screenshots/semana.jpg" width="200" alt="Semana" /> | <img src="docs/screenshots/prendas.jpg" width="200" alt="Prendas" /> | <img src="docs/screenshots/ajustes.jpg" width="200" alt="Ajustes" /> |
 
-- **Inventario (`Prendas`):**
-  - Agrupa tus prendas por categoría y las ordena internamente por tipo.
-  - Permite crear, editar, **inactivar** (sin borrar) o eliminar prendas, con vista previa grande del ícono vectorial.
-  - Soporta **foto real cuadrada (`1:1`)** opcional con recorte en pantalla y análisis local para sugerir color, patrón y, cuando la foto muestra la prenda completa sobre fondo liso, el tipo.
-  - Incluye **Estadísticas de uso** (usos totales, gasto acumulado de lavandería y prenda más/menos usada cuando ya existen registros).
+## Qué hace
 
-- **Periodos y ajustes (`Ajustes`):**
-  - Múltiples periodos independientes (ej. universidad, prácticas), cada uno con sus propias fechas, rutina semanal, días de lavandería, ubicación para clima y costo por kilo.
-  - **Notificaciones locales** diarias y de lavandería con rango de fechas y horas independiente, sin Firebase.
-  - **Resumen sin internet:** exporta un archivo HTML con todas tus semanas y reglas para guardarlo o compartirlo.
-  - Tema `Sistema`, `Claro` u `Oscuro` con transición de revelación circular y splash nativo claro/oscuro.
-  - Reinicio de contadores con confirmación en dos pasos (conserva tus prendas y tu plan).
+### Día
+* Muestra tu atuendo del día colgado en una barra de ropero animada, con navegación rápida entre días.
+* Permite marcar o desmarcar prendas como usadas el día de hoy dentro del periodo activo.
+* Propone alternativas con prendas limpias disponibles sin chocar con los próximos días del plan.
+* Muestra el pronóstico del clima (hasta 7 días) por ubicación GPS y sugiere capas cuando refresca.
+* Incluye la canasta de lavandería basada en tus usos reales, con peso opcional (kg) y cálculo automático del gasto.
 
----
+### Semana
+* Organiza tus atuendos en ciclos dinámicos (`Semana 1`, `Semana 2`, …), permitiendo agregar o quitar semanas según lo necesites.
+* Permite crear, editar y eliminar momentos del día (`Mañana`, `Todo el día`, `Tarde`, `Noche`, `Dormir`).
 
-## Limitaciones actuales
+### Prendas
+* Agrupa tu guardarropa por categoría y lo ordena internamente por tipo de prenda.
+* Permite agregar, editar, inactivar (sin borrar) o eliminar prendas con vista previa del ícono.
+* Admite foto real cuadrada (`1:1`) opcional comprimida en **WebP**, con análisis local para sugerir color, patrón y tipo (siempre editable antes de guardar).
+* Incluye **Estadísticas de uso** con usos totales, gasto acumulado de lavandería y prendas más o menos usadas.
 
-- **Inicio vacío:** la app arranca sin prendas ni rutinas precargadas para que cada usuario registre su propio guardarropa.
-- **Sin sincronización en la nube:** todo se guarda localmente en SQLite (Drift); si desinstalas la app o cambias de teléfono, no hay respaldo automático en cuenta.
-- **Pronóstico de clima de hasta 7 días:** el clima se consulta vía Open-Meteo solo para hoy y los próximos 7 días reales; si no hay internet o ubicación, la app funciona normal sin mostrar clima.
-- **Detección visual local heurística:** el análisis de fotos corre 100% en el dispositivo con algoritmos de color y gradientes (sin modelo de IA entrenado en la nube); funciona mejor con luz pareja y fondo liso contrastante, y siempre permite ajustar el resultado manualmente.
-- **Alarmas en Android:** en teléfonos con ahorro de batería agresivo, es necesario permitir inicio automático / segundo plano sin restricciones para que las notificaciones lleguen con la app cerrada. Forzar detención en Ajustes del sistema cancela las alarmas locales hasta volver a abrir la app.
+### Notificaciones y recordatorios
+* Tres recordatorios automáticos programados en la hora local del dispositivo:
+  * **Aviso atuendo diario:** todos los días a la hora configurada con el atuendo principal y el clima cuando está disponible.
+  * **Aviso lavandería:** los días configurados de entrega (por defecto miércoles y domingo) a la hora elegida con las prendas a entregar.
+  * **Respaldo local:** cada 14 días a las 10:00 AM a partir del primer uso con datos reales o del último respaldo exportado.
 
----
-
-## Cómo ejecutarla
-
-```bash
-flutter pub get
-flutter run
-```
-
-### Pruebas y análisis
-
-```bash
-flutter analyze
-flutter test
-```
-
-Si modificas las tablas de Drift (`lib/core/database/app_database.dart`):
-
-```bash
-dart run build_runner build --delete-conflicting-outputs
-```
-
----
-
-## Tecnologías
-
-Flutter (Material 3), Riverpod, Drift (SQLite), `flutter_local_notifications`, `timezone`, `geolocator`, `image_picker`, `image_cropper`, `hugeicons`, `share_plus` y `flutter_native_splash`.
+### Ajustes y respaldos
+* Gestión de múltiples periodos independientes con sus fechas, rutina semanal, días de lavandería, ciudad para clima y costo por kilo.
+* Cambio de tema (`Sistema` / `Claro` / `Oscuro`) con transición circular y opción de **Efecto vidrio** (modo ligero desactivado por defecto para mayor fluidez), ambos con persistencia local.
+* Navegación adaptativa (barra inferior con deslizamiento horizontal entre secciones sin recargar en móvil, y barra lateral colapsable en pantalla ancha).
+* Exportación e importación de respaldo completo en archivo `.zip` (base de datos y fotos).
+* Reinicio de contadores en dos pasos sin borrar tus prendas ni tu plan.
