@@ -86,15 +86,82 @@ class NotificationService {
 
   Future<AndroidScheduleMode> _resolveScheduleMode() async {
     final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    if (android == null) return AndroidScheduleMode.alarmClock;
+    if (android == null) return AndroidScheduleMode.exactAllowWhileIdle;
     final canExact = await android.canScheduleExactNotifications() ?? false;
-    return canExact ? AndroidScheduleMode.alarmClock : AndroidScheduleMode.inexactAllowWhileIdle;
+    return canExact ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
-  int _idFor(DateTime d, int kind) => (d.year * 10000 + d.month * 100 + d.day) * 10 + kind;
+  static int notificationIdFor(DateTime d, int kind) => (d.year * 10000 + d.month * 100 + d.day) * 10 + kind;
+
+  static List<DateTime> computeWindowDates({
+    required DateTime today,
+    required String winStartKey,
+    required String winEndKey,
+    int daysAhead = 14,
+  }) {
+    final base = DateTime(today.year, today.month, today.day);
+    final result = <DateTime>[];
+    for (var offset = 0; offset < daysAhead; offset++) {
+      final day = addDays(base, offset);
+      final key = toDateKey(day);
+      if (key.compareTo(winStartKey) < 0 || key.compareTo(winEndKey) > 0) continue;
+      result.add(day);
+    }
+    return result;
+  }
+
+  int _idFor(DateTime d, int kind) => notificationIdFor(d, kind);
 
   static const _testInstantId = 999999;
   static const _testScheduledId = 999998;
+  static const backupReminderId = 2001;
+
+  static const _backupChannel = AndroidNotificationDetails(
+    'wearwise_backup',
+    'Respaldo local',
+    channelDescription: 'Recordatorio periódico para exportar un respaldo de tus datos.',
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
+  );
+
+  // Calcula la proxima fecha del recordatorio de respaldo (referencia + 14 dias a las 10:00).
+  static DateTime computeBackupReminderTime({
+    required DateTime now,
+    required DateTime? firstUsedAt,
+    required DateTime? lastBackupAt,
+    int intervalDays = 14,
+    int hour = 10,
+    int minute = 0,
+  }) {
+    final reference = lastBackupAt ?? firstUsedAt ?? now;
+    final target = DateTime(reference.year, reference.month, reference.day + intervalDays, hour, minute);
+    if (target.isAfter(now)) return target;
+    return DateTime(now.year, now.month, now.day + 1, hour, minute);
+  }
+
+  Future<void> scheduleBackupReminder({
+    required DateTime? firstUsedAt,
+    required DateTime? lastBackupAt,
+  }) async {
+    if (kIsWeb || (firstUsedAt == null && lastBackupAt == null)) return;
+    await init();
+    await refreshTimezone();
+    final now = DateTime.now();
+    final when = computeBackupReminderTime(
+      now: now,
+      firstUsedAt: firstUsedAt,
+      lastBackupAt: lastBackupAt,
+    );
+    final mode = await _resolveScheduleMode();
+    await _plugin.zonedSchedule(
+      id: backupReminderId,
+      title: 'Respalda tus datos de Wearwise',
+      body: 'Han pasado 14 días sin exportar un respaldo local de tu ropa y planes.',
+      scheduledDate: tz.TZDateTime.from(when.toUtc(), tz.UTC),
+      notificationDetails: const NotificationDetails(android: _backupChannel, iOS: DarwinNotificationDetails()),
+      androidScheduleMode: mode,
+    );
+  }
 
   Future<int> getPendingCount() async {
     if (kIsWeb) return 0;
@@ -106,7 +173,7 @@ class NotificationService {
   Future<void> _cancelScheduledWindowIds() async {
     final pending = await _plugin.pendingNotificationRequests();
     for (final req in pending) {
-      if (req.id != _testInstantId && req.id != _testScheduledId) {
+      if (req.id != _testInstantId && req.id != _testScheduledId && req.id != backupReminderId) {
         await _plugin.cancel(id: req.id);
       }
     }
@@ -188,10 +255,10 @@ class NotificationService {
     final mode = await _resolveScheduleMode();
     final dirtyNow = garments.where((g) => g.status == GarmentStatus.paraLavar).toList();
 
-    for (var offset = 0; offset < 14; offset++) {
-      final day = addDays(today, offset);
+    final windowDates = computeWindowDates(today: today, winStartKey: winStartKey, winEndKey: winEndKey);
+    for (final day in windowDates) {
+      final isToday = day.year == today.year && day.month == today.month && day.day == today.day;
       final key = toDateKey(day);
-      if (key.compareTo(winStartKey) < 0 || key.compareTo(winEndKey) > 0) continue;
 
       final morningTime = tz.TZDateTime(tz.local, day.year, day.month, day.day, morningHour, morningMinute);
       if (morningTime.isAfter(now) && !morningTime.isBefore(windowStart) && !morningTime.isAfter(windowEnd)) {
@@ -232,7 +299,7 @@ class NotificationService {
           final planned = sim.deliveries.where((d) => d.dateKey == key).firstOrNull?.garments ?? const <Garment>[];
           final names = <String>{
             ...planned.where((g) => g.status != GarmentStatus.enLavanderia).map((g) => g.name),
-            if (offset == 0) ...dirtyNow.map((g) => g.name),
+            if (isToday) ...dirtyNow.map((g) => g.name),
           };
           await _plugin.zonedSchedule(
             id: _idFor(day, 2),
