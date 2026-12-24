@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
@@ -111,8 +112,24 @@ class _GarmentFormState extends State<_GarmentForm> {
       final docs = await getApplicationDocumentsDirectory();
       final dir = Directory('${docs.path}/garment_photos');
       if (!await dir.exists()) await dir.create(recursive: true);
-      final dest = '${dir.path}/g_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await File(cropped.path).copy(dest);
+      final baseName = 'g_${DateTime.now().millisecondsSinceEpoch}';
+      final webpDest = '${dir.path}/$baseName.webp';
+      String dest;
+      final compressed = await FlutterImageCompress.compressAndGetFile(
+        cropped.path,
+        webpDest,
+        format: CompressFormat.webp,
+        quality: 82,
+        minWidth: 800,
+        minHeight: 800,
+      );
+      if (compressed != null) {
+        dest = compressed.path;
+      } else {
+        // Fallback si el codec WebP no esta disponible en esta plataforma.
+        dest = '${dir.path}/$baseName.jpg';
+        await File(cropped.path).copy(dest);
+      }
       final analyzed = await runGarmentVisionAi(dest);
       setState(() {
         _photoPath = dest;
@@ -189,7 +206,7 @@ class _GarmentFormState extends State<_GarmentForm> {
 
   @override
   Widget build(BuildContext context) {
-    final hasPhoto = _photoPath != null && _photoPath!.isNotEmpty && File(_photoPath!).existsSync();
+    final hasPhoto = _photoPath != null && _photoPath!.isNotEmpty;
     final previewGarment = Garment(
       id: widget.garment?.id ?? 0,
       name: _name.text.trim().isEmpty ? 'Vista previa' : _name.text.trim(),
@@ -302,7 +319,17 @@ class _GarmentFormState extends State<_GarmentForm> {
                   aspectRatio: 1,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
-                    child: Image.file(File(_photoPath!), fit: BoxFit.cover),
+                    child: Image.file(
+                      File(_photoPath!),
+                      fit: BoxFit.cover,
+                      cacheWidth: 480,
+                      errorBuilder: (_, _, _) => ColoredBox(
+                        color: AppColor.tonalBg(context),
+                        child: Center(
+                          child: Text('Foto no disponible', style: Theme.of(context).textTheme.bodySmall),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
